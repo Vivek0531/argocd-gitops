@@ -1,0 +1,20 @@
+# ServiceMonitor tells Prometheus Operator which services to scrape
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: sample-app
+  namespace: monitoring        # must be in monitoring NS for the operator to pick it up
+  labels:
+    release: kube-prometheus-stack   # must match Prometheus Operator selector
+spec:
+  namespaceSelector:
+    matchNames:
+      - apps
+  selector:
+    matchLabels:
+      app: sample-app
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 15s
+      scrapeTimeout: 10s

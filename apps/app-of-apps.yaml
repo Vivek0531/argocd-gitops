@@ -1,0 +1,36 @@
+# App-of-Apps pattern: this single ArgoCD Application manages all others.
+# Point this at YOUR fork of this repository.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: app-of-apps
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io   # cascade delete on app removal
+spec:
+  project: default
+
+  source:
+    # ── CHANGE THIS to your own Git repo URL ──
+    repoURL:        https://github.com/YOUR_USERNAME/agro-cd.git
+    targetRevision: main
+    path:           apps                        # folder containing all sub-app YAMLs
+
+  destination:
+    server:    https://kubernetes.default.svc
+    namespace: argocd
+
+  syncPolicy:
+    automated:
+      prune:    true    # delete resources removed from Git
+      selfHeal: true    # revert manual kubectl changes
+    syncOptions:
+      - CreateNamespace=true
+      - PrunePropagationPolicy=foreground
+      - PruneLast=true
+    retry:
+      limit: 5
+      backoff:
+        duration:    5s
+        factor:      2
+        maxDuration: 3m

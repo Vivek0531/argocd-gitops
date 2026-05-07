@@ -1,0 +1,105 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sample-app-dashboard
+  namespace: monitoring
+  labels:
+    grafana_dashboard: "1"   # picked up by Grafana sidecar
+data:
+  sample-app-dashboard.json: |
+    {
+      "uid": "sample-app-01",
+      "title": "Sample App — GitOps",
+      "tags": ["gitops", "sample-app"],
+      "timezone": "browser",
+      "schemaVersion": 38,
+      "version": 1,
+      "refresh": "30s",
+      "panels": [
+        {
+          "id": 1,
+          "title": "HTTP Requests / sec",
+          "type": "stat",
+          "gridPos": { "x": 0, "y": 0, "w": 6, "h": 4 },
+          "targets": [
+            {
+              "expr": "sum(rate(http_requests_total{namespace='apps'}[5m]))",
+              "legendFormat": "req/s"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "title": "Pod CPU Usage",
+          "type": "timeseries",
+          "gridPos": { "x": 6, "y": 0, "w": 10, "h": 8 },
+          "targets": [
+            {
+              "expr": "sum by (pod) (rate(container_cpu_usage_seconds_total{namespace='apps', container='sample-app'}[5m])) * 1000",
+              "legendFormat": "{{pod}}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "ms",
+              "custom": { "lineWidth": 2 }
+            }
+          }
+        },
+        {
+          "id": 3,
+          "title": "Pod Memory Usage",
+          "type": "timeseries",
+          "gridPos": { "x": 16, "y": 0, "w": 8, "h": 8 },
+          "targets": [
+            {
+              "expr": "sum by (pod) (container_memory_working_set_bytes{namespace='apps', container='sample-app'})",
+              "legendFormat": "{{pod}}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": { "unit": "bytes" }
+          }
+        },
+        {
+          "id": 4,
+          "title": "Replica Count",
+          "type": "stat",
+          "gridPos": { "x": 0, "y": 4, "w": 6, "h": 4 },
+          "targets": [
+            {
+              "expr": "kube_deployment_status_replicas_ready{namespace='apps', deployment='sample-app'}",
+              "legendFormat": "Ready Replicas"
+            }
+          ]
+        },
+        {
+          "id": 5,
+          "title": "HPA Desired Replicas",
+          "type": "timeseries",
+          "gridPos": { "x": 0, "y": 8, "w": 12, "h": 8 },
+          "targets": [
+            {
+              "expr": "kube_horizontalpodautoscaler_status_desired_replicas{namespace='apps'}",
+              "legendFormat": "Desired"
+            },
+            {
+              "expr": "kube_horizontalpodautoscaler_status_current_replicas{namespace='apps'}",
+              "legendFormat": "Current"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "title": "ArgoCD App Sync Status",
+          "type": "stat",
+          "gridPos": { "x": 12, "y": 8, "w": 12, "h": 4 },
+          "targets": [
+            {
+              "expr": "argocd_app_info{name='sample-app'}",
+              "legendFormat": "{{sync_status}} / {{health_status}}"
+            }
+          ]
+        }
+      ]
+    }

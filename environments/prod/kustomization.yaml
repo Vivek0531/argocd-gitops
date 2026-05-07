@@ -1,0 +1,44 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../base
+
+commonLabels:
+  environment: prod
+
+# Prod-specific patches
+patches:
+  # 3 replicas minimum in prod
+  - patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 3
+    target:
+      kind:  Deployment
+      name:  sample-app
+
+  # Stricter resource limits in prod
+  - patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/requests/cpu
+        value: "100m"
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/limits/cpu
+        value: "500m"
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/requests/memory
+        value: "128Mi"
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/limits/memory
+        value: "256Mi"
+    target:
+      kind: Deployment
+      name: sample-app
+
+configMapGenerator:
+  - name: app-config
+    literals:
+      - ENVIRONMENT=prod
+      - LOG_LEVEL=warn
+      - FEATURE_FLAGS=stable

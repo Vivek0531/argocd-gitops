@@ -1,0 +1,90 @@
+# ArgoCD Helm values — tuned for Minikube (local dev)
+global:
+  image:
+    tag: ""    # uses chart default
+
+# ── Server ──────────────────────────────────────────────────────────────────
+server:
+  replicas: 1
+
+  # Disable TLS inside the cluster (handled by ingress/port-forward)
+  extraArgs:
+    - --insecure
+
+  service:
+    type: NodePort
+    nodePortHttp:  30088
+    nodePortHttps: 30443
+
+  resources:
+    requests:
+      cpu:    100m
+      memory: 128Mi
+    limits:
+      cpu:    500m
+      memory: 256Mi
+
+  metrics:
+    enabled: true
+    serviceMonitor:
+      enabled:          true
+      namespace:        monitoring
+      additionalLabels:
+        release: kube-prometheus-stack
+
+# ── Repo Server ──────────────────────────────────────────────────────────────
+repoServer:
+  replicas: 1
+  resources:
+    requests:
+      cpu:    50m
+      memory: 128Mi
+    limits:
+      cpu:    200m
+      memory: 256Mi
+
+# ── Application Controller ───────────────────────────────────────────────────
+applicationSet:
+  resources:
+    requests:
+      cpu:    50m
+      memory: 64Mi
+    limits:
+      cpu:    200m
+      memory: 128Mi
+
+# ── Dex (SSO) — disable for local dev ───────────────────────────────────────
+dex:
+  enabled: false
+
+# ── Redis ────────────────────────────────────────────────────────────────────
+redis:
+  resources:
+    requests:
+      cpu:    50m
+      memory: 64Mi
+    limits:
+      cpu:    200m
+      memory: 128Mi
+
+# ── Config ───────────────────────────────────────────────────────────────────
+configs:
+  cm:
+    # Poll Git every 3 minutes (reduce for faster demos, increase for prod)
+    timeout.reconciliation: 180s
+
+    # Enable status badge
+    statusbadge.enabled: "true"
+
+    # Resource tracking
+    application.resourceTrackingMethod: annotation
+
+  params:
+    server.insecure: true
+
+  # Repository credentials (add your GitHub token here for private repos)
+  # credentialTemplates:
+  #   github-creds:
+  #     url:      https://github.com/YOUR_USERNAME
+  #     password: <GITHUB_TOKEN>
+  #     username: git

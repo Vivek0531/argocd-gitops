@@ -1,0 +1,37 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../base
+
+namePrefix: ""
+
+commonLabels:
+  environment: dev
+
+# Dev-specific patches
+patches:
+  # Scale down to 1 replica in dev
+  - patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 1
+    target:
+      kind:  Deployment
+      name:  sample-app
+
+  # Lower HPA max in dev
+  - patch: |-
+      - op: replace
+        path: /spec/maxReplicas
+        value: 3
+    target:
+      kind: HorizontalPodAutoscaler
+      name: sample-app
+
+configMapGenerator:
+  - name: app-config
+    literals:
+      - ENVIRONMENT=dev
+      - LOG_LEVEL=debug
+      - FEATURE_FLAGS=all

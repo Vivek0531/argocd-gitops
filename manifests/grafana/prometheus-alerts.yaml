@@ -1,0 +1,90 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: sample-app-alerts
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack    # must match Prometheus Operator selector
+spec:
+  groups:
+    # ── Application Alerts ──────────────────────────────────────────────────
+    - name: sample-app.rules
+      interval: 30s
+      rules:
+        - alert: SampleAppDown
+          expr: |
+            absent(kube_deployment_status_replicas_ready{namespace="apps", deployment="sample-app"})
+            or
+            kube_deployment_status_replicas_ready{namespace="apps", deployment="sample-app"} == 0
+          for: 1m
+          labels:
+            severity: critical
+            team:     platform
+          annotations:
+            summary:     "sample-app has no ready replicas"
+            description: "Deployment sample-app in namespace apps has 0 ready replicas for > 1m."
+            runbook:     "https://github.com/YOUR_USERNAME/agro-cd/wiki/runbooks/sample-app-down"
+
+        - alert: SampleAppHighCPU
+          expr: |
+            sum(rate(container_cpu_usage_seconds_total{namespace="apps",container="sample-app"}[5m]))
+            / sum(kube_pod_container_resource_limits{namespace="apps",container="sample-app",resource="cpu"})
+            > 0.80
+          for: 5m
+          labels:
+            severity: warning
+            team:     platform
+          annotations:
+            summary:     "sample-app CPU usage > 80%"
+            description: "CPU utilization is {{ $value | humanizePercentage }} of the limit."
+
+        - alert: SampleAppHighMemory
+          expr: |
+            sum(container_memory_working_set_bytes{namespace="apps",container="sample-app"})
+            / sum(kube_pod_container_resource_limits{namespace="apps",container="sample-app",resource="memory"})
+            > 0.85
+          for: 5m
+          labels:
+            severity: warning
+            team:     platform
+          annotations:
+            summary:     "sample-app memory usage > 85%"
+            description: "Memory usage is {{ $value | humanizePercentage }} of the limit."
+
+        - alert: SampleAppHPAMaxedOut
+          expr: |
+            kube_horizontalpodautoscaler_status_current_replicas{namespace="apps",horizontalpodautoscaler="sample-app"}
+            ==
+            kube_horizontalpodautoscaler_spec_max_replicas{namespace="apps",horizontalpodautoscaler="sample-app"}
+          for: 10m
+          labels:
+            severity: warning
+            team:     platform
+          annotations:
+            summary:     "sample-app HPA at maximum replicas"
+            description: "HPA has been at max capacity for > 10m. Consider raising the limit."
+
+    # ── ArgoCD Alerts ───────────────────────────────────────────────────────
+    - name: argocd.rules
+      rules:
+        - alert: ArgoCDAppDegraded
+          expr: |
+            argocd_app_info{health_status="Degraded"} == 1
+          for: 5m
+          labels:
+            severity: critical
+            team:     platform
+          annotations:
+            summary:     "ArgoCD app {{ $labels.name }} is Degraded"
+            description: "App {{ $labels.name }} in project {{ $labels.project }} has been Degraded for 5m."
+
+        - alert: ArgoCDAppOutOfSync
+          expr: |
+            argocd_app_info{sync_status="OutOfSync"} == 1
+          for: 15m
+          labels:
+            severity: warning
+            team:     platform
+          annotations:
+            summary:     "ArgoCD app {{ $labels.name }} is OutOfSync"
+            description: "App {{ $labels.name }} has been OutOfSync for > 15 minutes. Sync may be failing."

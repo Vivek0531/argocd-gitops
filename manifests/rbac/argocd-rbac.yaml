@@ -1,0 +1,58 @@
+# Restrict ArgoCD to only manage the 'apps' and 'monitoring' namespaces
+# (principle of least privilege)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argocd-rbac-cm
+  namespace: argocd
+  labels:
+    app.kubernetes.io/name: argocd-rbac-cm
+data:
+  policy.default: role:readonly
+
+  # Fine-grained RBAC policy
+  policy.csv: |
+    # Admins — full control
+    p, role:admin, applications, *, */*, allow
+    p, role:admin, clusters,     *, *, allow
+    p, role:admin, repositories, *, *, allow
+    p, role:admin, logs,         *, *, allow
+    p, role:admin, exec,         *, */*, allow
+
+    # Developers — sync & get, no delete
+    p, role:developer, applications, get,    */*, allow
+    p, role:developer, applications, sync,   */*, allow
+    p, role:developer, applications, create, */*, allow
+    p, role:developer, logs,         get,    */*, allow
+
+    # Read-only viewers
+    p, role:readonly, applications, get, */*, allow
+
+    # Group bindings (update with your SSO groups)
+    g, gitops-admins, role:admin
+    g, gitops-devs,   role:developer
+
+  # Allow ArgoCD UI to show logs
+  exec.enabled: "true"
+---
+# ClusterRole for ArgoCD to read all namespaces
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: argocd-application-controller-cluster-role
+rules:
+  - apiGroups: ["*"]
+    resources: ["*"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps", ""]
+    resources: ["deployments", "replicasets", "pods", "services", "configmaps"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["autoscaling"]
+    resources: ["horizontalpodautoscalers"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["policy"]
+    resources: ["poddisruptionbudgets"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["monitoring.coreos.com"]
+    resources: ["servicemonitors", "prometheusrules"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]

@@ -1,0 +1,60 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "ArgoCD UI",
+      "runtimeExecutable": "kubectl",
+      "runtimeArgs": [
+        "port-forward",
+        "svc/argocd-server",
+        "-n", "argocd",
+        "8081:80"
+      ],
+      "port": 8081
+    },
+    {
+      "name": "Grafana",
+      "runtimeExecutable": "kubectl",
+      "runtimeArgs": [
+        "port-forward",
+        "svc/kube-prometheus-stack-grafana",
+        "-n", "monitoring",
+        "3000:80"
+      ],
+      "port": 3000
+    },
+    {
+      "name": "Prometheus",
+      "runtimeExecutable": "kubectl",
+      "runtimeArgs": [
+        "port-forward",
+        "svc/kube-prometheus-stack-prometheus",
+        "-n", "monitoring",
+        "9090:9090"
+      ],
+      "port": 9090
+    },
+    {
+      "name": "Sample App",
+      "runtimeExecutable": "kubectl",
+      "runtimeArgs": [
+        "port-forward",
+        "svc/sample-app",
+        "-n", "apps",
+        "8888:80"
+      ],
+      "port": 8888
+    },
+    {
+      "name": "Alertmanager",
+      "runtimeExecutable": "kubectl",
+      "runtimeArgs": [
+        "port-forward",
+        "svc/kube-prometheus-stack-alertmanager",
+        "-n", "monitoring",
+        "9093:9093"
+      ],
+      "port": 9093
+    }
+  ]
+}
