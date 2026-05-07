@@ -1,13 +1,14 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
+namespace: apps-prod
+
 resources:
   - ../base
 
 commonLabels:
   environment: prod
 
-# Prod-specific patches
 patches:
   # 3 replicas minimum in prod
   - patch: |-
@@ -15,8 +16,8 @@ patches:
         path: /spec/replicas
         value: 3
     target:
-      kind:  Deployment
-      name:  sample-app
+      kind: Deployment
+      name: sample-app
 
   # Stricter resource limits in prod
   - patch: |-
@@ -34,6 +35,15 @@ patches:
         value: "256Mi"
     target:
       kind: Deployment
+      name: sample-app
+
+  # HPA: higher ceiling in prod
+  - patch: |-
+      - op: replace
+        path: /spec/maxReplicas
+        value: 10
+    target:
+      kind: HorizontalPodAutoscaler
       name: sample-app
 
 configMapGenerator:

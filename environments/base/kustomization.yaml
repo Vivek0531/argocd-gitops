@@ -2,15 +2,11 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
 resources:
-  - ../../manifests/namespaces/namespaces.yaml
   - ../../manifests/sample-app/deployment.yaml
   - ../../manifests/sample-app/service.yaml
   - ../../manifests/sample-app/hpa.yaml
   - ../../manifests/sample-app/poddisruptionbudget.yaml
-  - ../../manifests/sample-app/servicemonitor.yaml
-  - ../../manifests/rbac/argocd-rbac.yaml
-  - ../../manifests/rbac/monitoring-rbac.yaml
 
 commonLabels:
   managed-by: argocd
-  gitops:     "true"
+  gitops:      "true"
