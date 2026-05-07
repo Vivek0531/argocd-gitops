@@ -46,6 +46,17 @@ patches:
       kind: HorizontalPodAutoscaler
       name: sample-app
 
+  # Use ClusterIP in prod — no NodePort conflict
+  - patch: |-
+      - op: replace
+        path: /spec/type
+        value: ClusterIP
+      - op: remove
+        path: /spec/ports/0/nodePort
+    target:
+      kind: Service
+      name: sample-app
+
 configMapGenerator:
   - name: app-config
     literals:
